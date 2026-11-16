@@ -1,5 +1,5 @@
 package org.webserver;
 
 public enum Method {
-    GET, POST, PUT
+    GET, POST, PUT, OTHERS
 }

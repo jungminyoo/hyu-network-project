@@ -4,6 +4,9 @@ package org.webserver;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.time.ZoneOffset;
+import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 
 public class Response {
@@ -12,16 +15,31 @@ public class Response {
     private HashMap<String, String> headers;
     private byte[] body;
 
-    public Response(String version, Status status, HashMap<String, String> headers) {
+    private Response(String version, Status status, HashMap<String, String> headers, byte[] body) {
         this.version = version;
         this.status = status;
         this.headers = headers;
-        this.body = new byte[0];
+        this.body = body != null ? body : new byte[0];
+
+        // Add Content-Length to header
+        this.headers.put("Content-Length", String.valueOf(this.body.length));
     }
 
-    public Response(String version, Status status, HashMap<String, String> headers, byte[] body) {
-        this(version, status, headers);
-        this.body = body;
+    // Response with basic settings - byte array version
+    public Response(Status status, byte[] body, String contentType) {
+        this(
+                "HTTP/1.1",
+                status,
+                status.getCode() >= 400
+                        ? createErrorHeaders()
+                        : createSuccessHeaders(contentType),
+                body
+        );
+    }
+
+    // Response with basic settings - string version
+    public Response(Status status, String body, String contentType) {
+        this(status, body.getBytes(StandardCharsets.UTF_8), contentType);
     }
 
     public byte[] toMessage() throws IOException {
@@ -47,6 +65,34 @@ public class Response {
         message.write(body);
 
         return message.toByteArray();
+    }
+
+    private static HashMap<String, String> createDefaultHeaders() {
+        HashMap<String, String> headers = new HashMap<>();
+
+        headers.put("Date", DateTimeFormatter.RFC_1123_DATE_TIME.format(ZonedDateTime.now(ZoneOffset.UTC)));
+        headers.put("Server", "MyWebServer/1.0");
+        headers.put("Connection", "close");
+
+        return headers;
+    }
+
+    private static HashMap<String, String> createSuccessHeaders(String contentType) {
+        HashMap<String, String> headers = createDefaultHeaders();
+
+        // Default Content-Type is text/html
+        headers.put("Content-Type", contentType != null ? contentType : "text/html; charset=UTF-8");
+
+        return headers;
+    }
+
+    private static HashMap<String, String> createErrorHeaders() {
+        HashMap<String, String> headers = createDefaultHeaders();
+
+        headers.put("Content-Type", "text/plain; charset=UTF-8");
+        headers.put("Cache-Control", "no-store");
+
+        return headers;
     }
 
     @Override
