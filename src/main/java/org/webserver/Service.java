@@ -14,6 +14,10 @@ public class Service {
     private static final Object fileLock = new Object();
     private static int slowDown = 0;
 
+    public static Response healthCheck() {
+        return new Response(Status.OK, "OK", "text/plain; charset=UTF-8");
+    }
+
     public static Response get(Request request) {
         try {
             String filename, url = request.getUrl();

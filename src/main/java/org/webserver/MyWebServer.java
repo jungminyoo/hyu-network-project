@@ -58,7 +58,8 @@ public class MyWebServer {
             try {
                 // Parse request
                 Request request = Request.parseRequest(inFromClient);
-                System.out.println(request); // DEBUG
+                System.out.println("[BACKEND] Port: " + connectionSocket.getLocalPort()); // PROXY DEBUG
+                System.out.println(request); // REQUEST DEBUG
 
                 // Process and send response
                 Response response = Controller.routeAndProcess(request);

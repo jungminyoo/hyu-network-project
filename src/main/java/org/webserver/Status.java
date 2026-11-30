@@ -22,6 +22,13 @@ public enum Status {
         this.reasonPhrase = reasonPhrase;
     }
 
+    public static Status fromCode(int code) {
+        for (Status status : Status.values())
+            if (status.getCode() == code) return status;
+
+        throw new IllegalArgumentException("Unknown Status Code: " + code);
+    }
+
     public int getCode() {
         return this.code;
     }

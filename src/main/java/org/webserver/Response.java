@@ -2,7 +2,9 @@
 package org.webserver;
 
 import java.io.ByteArrayOutputStream;
+import java.io.EOFException;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
@@ -40,6 +42,60 @@ public class Response {
     // Response with basic settings - string version
     public Response(Status status, String body, String contentType) {
         this(status, body.getBytes(StandardCharsets.UTF_8), contentType);
+    }
+
+    public static Response parseResponse(InputStream inFromServer) throws IOException {
+        // Status Line Field
+        String line = ServerUtils.readLine(inFromServer);
+        String[] statusLine = line.split(" ", 3);
+
+        if (statusLine.length != 3)
+            throw new IOException("Invalid Response Status Line");
+
+        String version = statusLine[0];
+        Status status = Status.fromCode(Integer.parseInt(statusLine[1]));
+
+        // Headers Field
+        HashMap<String, String> responseHeaders = new HashMap<>();
+
+        while (!(line = ServerUtils.readLine(inFromServer)).isEmpty()) {
+            String[] splittedHeaderLine = line.split(":", 2);
+
+            if (splittedHeaderLine.length != 2)
+                throw new IOException("Invalid Response Header");
+
+            responseHeaders.put(
+                    splittedHeaderLine[0].trim(),
+                    splittedHeaderLine[1].trim()
+            );
+        }
+
+        // Body Field
+        int contentLength = 0;
+
+        for (String key : responseHeaders.keySet()) {
+            if (key.equalsIgnoreCase("Content-Length")) {
+                contentLength = Integer.parseInt(responseHeaders.get(key));
+                break;
+            }
+        }
+
+        if (contentLength < 0)
+            throw new IOException("Invalid Content-Length");
+
+        byte[] body = new byte[contentLength];
+        int read = 0;
+
+        while (read < contentLength) {
+            int currentRead = inFromServer.read(body, read, contentLength - read);
+
+            if (currentRead == -1)
+                throw new EOFException("Incomplete Response Body");
+
+            read += currentRead;
+        }
+
+        return new Response(version, status, responseHeaders, body);
     }
 
     public byte[] toMessage() throws IOException {

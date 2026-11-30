@@ -1,5 +1,6 @@
 package org.webserver;
 
+import java.io.ByteArrayOutputStream;
 import java.io.EOFException;
 import java.io.IOException;
 import java.io.InputStream;
@@ -88,6 +89,31 @@ public class Request {
         }
 
         return body;
+    }
+
+    public byte[] toMessage() throws IOException {
+        ByteArrayOutputStream message = new ByteArrayOutputStream();
+
+        // Request Line
+        StringBuilder header = new StringBuilder();
+        header.append(method).append(" ")
+                .append(url).append(" ")
+                .append(version).append("\r\n");
+
+        // Headers
+        for (String key : headers.keySet()) {
+            header.append(key).append(": ")
+                    .append(headers.get(key)).append("\r\n");
+        }
+
+        // Empty Line
+        header.append("\r\n");
+
+        // Header + Body
+        message.write(header.toString().getBytes(StandardCharsets.ISO_8859_1));
+        if (body != null) message.write(body);
+
+        return message.toByteArray();
     }
 
     @Override
